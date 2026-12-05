@@ -1,0 +1,17 @@
+
+name: LAZY ZEROX Automation
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start automation test
+        run: |
+          echo "LAZY ZEROX Automation Started"
+          echo "YouTube Shorts schedule:"
+          echo "7 AM IST"
+          echo "1 PM IST"
+          echo "7 PM IST"
