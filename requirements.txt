@@ -2,3 +2,7 @@ gTTS
 numpy
 Pillow
 moviepy==2.1.2
+google-api-python-client
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
