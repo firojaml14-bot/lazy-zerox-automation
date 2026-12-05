@@ -1,17 +1,42 @@
 
-name: LAZY ZEROX Automation
+name: LAZY ZEROX Animated Stories
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "30 1 * * *"
+    - cron: "30 7 * * *"
+    - cron: "30 13 * * *"
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  create-video:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
-      - name: Start automation test
+      - name: Get project code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
         run: |
-          echo "LAZY ZEROX Automation Started"
-          echo "YouTube Shorts schedule:"
-          echo "7 AM IST"
-          echo "1 PM IST"
-          echo "7 PM IST"
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Create Animated Story
+        run: python bot.py
+
+      - name: Save generated video
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAZY-ZEROX-Animated-Story
+          path: videos/*.mp4
+          if-no-files-found: error
+          retention-days: 7
