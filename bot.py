@@ -1,14 +1,14 @@
+
 import asyncio
 import os
 import random
-import textwrap
 
 import edge_tts
-from PIL import Image, ImageDraw, ImageFont
-from moviepy import ImageSequenceClip, AudioFileClip
+import numpy as np
+from PIL import Image, ImageDraw
+from moviepy import ImageClip, AudioFileClip, concatenate_videoclips
 
-WIDTH = 720
-HEIGHT = 1280
+WIDTH, HEIGHT = 720, 1280
 FPS = 24
 
 STORY = [
@@ -19,26 +19,7 @@ STORY = [
     "उस दिन सभी ने मोनू की बहादुरी की तारीफ की।"
 ]
 
-def get_font(size):
-    paths = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
-    ]
-    for path in paths:
-        if os.path.exists(path):
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
-
-async def make_voice():
-    text = " ".join(STORY)
-    voice = edge_tts.Communicate(
-        text,
-        voice="hi-IN-MadhurNeural",
-        rate="+0%"
-    )
-    await voice.save("voice.mp3")
-
-def make_scene(text, index):
+def make_scene(index):
     colors = [
         (35, 90, 130),
         (40, 110, 85),
@@ -50,76 +31,57 @@ def make_scene(text, index):
     img = Image.new("RGB", (WIDTH, HEIGHT), colors[index])
     draw = ImageDraw.Draw(img)
 
-    title_font = get_font(48)
-    body_font = get_font(38)
+    # Sun
+    draw.ellipse((470, 120, 610, 260), fill=(255, 220, 90))
 
-    draw.ellipse((450, 120, 600, 270), fill=(255, 220, 100))
-    draw.rectangle((0, 850, WIDTH, HEIGHT), fill=(30, 100, 65))
+    # Ground
+    draw.rectangle((0, 900, WIDTH, HEIGHT), fill=(35, 120, 65))
 
-    draw.text(
-        (40, 45),
-        "LAZY ZEROX",
-        font=title_font,
-        fill="white"
-    )
+    # Cartoon tree
+    draw.rectangle((320, 620, 390, 950), fill=(110, 65, 30))
+    draw.ellipse((230, 420, 480, 700), fill=(30, 160, 70))
 
-    lines = textwrap.wrap(text, width=24)
-    y = 480
+    # Cartoon character
+    draw.ellipse((100, 690, 230, 820), fill=(255, 190, 120))
+    draw.rectangle((125, 810, 205, 1030), fill=(40, 100, 220))
 
-    for line in lines:
-        draw.text(
-            (45, y),
-            line,
-            font=body_font,
-            fill="white",
-            stroke_width=2,
-            stroke_fill="black"
-        )
-        y += 65
+    # Brand
+    draw.text((35, 45), "LAZY ZEROX", fill="white")
 
-    return img
+    return np.array(img)
 
-async def main():
+async def create_video():
     os.makedirs("videos", exist_ok=True)
 
-    await make_voice()
+    await edge_tts.Communicate(
+        " ".join(STORY),
+        voice="hi-IN-MadhurNeural"
+    ).save("voice.mp3")
 
     audio = AudioFileClip("voice.mp3")
-    duration = audio.duration
-    frames = []
+    scene_duration = audio.duration / len(STORY)
 
-    scene_duration = duration / len(STORY)
+    scenes = []
 
-    for i, story in enumerate(STORY):
-        scene = make_scene(story, i)
+    for i in range(len(STORY)):
+        image = make_scene(i)
+        scene = ImageClip(image).with_duration(scene_duration)
+        scenes.append(scene)
 
-        frame = scene.resize((WIDTH, HEIGHT))
+    video = concatenate_videoclips(scenes, method="compose")
+    video = video.with_audio(audio)
 
-        for step in range(int(scene_duration * FPS)):
-            frames.append(frame)
-
-    clip = ImageSequenceClip(
-        [frame for frame in frames],
-        fps=FPS
-    )
-
-    clip = clip.with_duration(duration)
-    clip = clip.with_audio(audio)
-
-    filename = "videos/lazy_zerox_story.mp4"
-
-    clip.write_videofile(
-        filename,
+    video.write_videofile(
+        "videos/lazy_zerox_story.mp4",
         fps=FPS,
         codec="libx264",
         audio_codec="aac"
     )
 
-    clip.close()
+    video.close()
     audio.close()
 
-    print("Video created:", filename)
+    print("LAZY ZEROX video created successfully!")
 
 if __name__ == "__main__":
-    asyncio.run(main())
-  
+    asyncio.run(create_video())
