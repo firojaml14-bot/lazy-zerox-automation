@@ -2,7 +2,6 @@
 import os
 import json
 import glob
-from datetime import datetime
 
 from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
@@ -15,13 +14,18 @@ def main():
     videos = glob.glob("videos/*.mp4")
 
     if not videos:
-        raise FileNotFoundError("No MP4 video found in videos folder")
+        raise FileNotFoundError("No MP4 video found")
+
+    with open("video_metadata.txt", encoding="utf-8") as f:
+        lines = f.read().splitlines()
+
+    title = lines[0]
+    description = lines[1] if len(lines) > 1 else ""
 
     token_data = json.loads(os.environ["YOUTUBE_TOKEN_JSON"])
 
     credentials = Credentials.from_authorized_user_info(
-        token_data,
-        SCOPES
+        token_data, SCOPES
     )
 
     if credentials.expired and credentials.refresh_token:
@@ -29,15 +33,16 @@ def main():
 
     youtube = build("youtube", "v3", credentials=credentials)
 
-    video_path = videos[0]
+    media = MediaFileUpload(
+        videos[0],
+        mimetype="video/mp4",
+        resumable=True
+    )
 
     body = {
         "snippet": {
-            "title": "Hindi Animated Story | LAZY ZEROX",
-            "description": (
-                "Enjoy this Hindi animated story!\n"
-                "Subscribe to LAZY ZEROX for more stories."
-            ),
+            "title": title,
+            "description": description,
             "categoryId": "24"
         },
         "status": {
@@ -45,21 +50,14 @@ def main():
         }
     }
 
-    media = MediaFileUpload(
-        video_path,
-        mimetype="video/mp4",
-        resumable=True
-    )
-
     result = youtube.videos().insert(
         part="snippet,status",
         body=body,
         media_body=media
     ).execute()
 
-    print("Private video uploaded successfully!")
+    print("Private upload successful!")
     print("Video ID:", result["id"])
 
 if __name__ == "__main__":
     main()
-  
