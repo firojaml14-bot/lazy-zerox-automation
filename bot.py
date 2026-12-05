@@ -1,12 +1,13 @@
 
-import asyncio
 import os
-import random
-
-import edge_tts
 import numpy as np
+from gtts import gTTS
 from PIL import Image, ImageDraw
-from moviepy import ImageClip, AudioFileClip, concatenate_videoclips
+from moviepy import (
+    ImageClip,
+    AudioFileClip,
+    concatenate_videoclips
+)
 
 WIDTH, HEIGHT = 720, 1280
 FPS = 24
@@ -31,32 +32,27 @@ def make_scene(index):
     img = Image.new("RGB", (WIDTH, HEIGHT), colors[index])
     draw = ImageDraw.Draw(img)
 
-    # Sun
     draw.ellipse((470, 120, 610, 260), fill=(255, 220, 90))
-
-    # Ground
     draw.rectangle((0, 900, WIDTH, HEIGHT), fill=(35, 120, 65))
 
-    # Cartoon tree
     draw.rectangle((320, 620, 390, 950), fill=(110, 65, 30))
     draw.ellipse((230, 420, 480, 700), fill=(30, 160, 70))
 
-    # Cartoon character
     draw.ellipse((100, 690, 230, 820), fill=(255, 190, 120))
     draw.rectangle((125, 810, 205, 1030), fill=(40, 100, 220))
 
-    # Brand
     draw.text((35, 45), "LAZY ZEROX", fill="white")
 
     return np.array(img)
 
-async def create_video():
+
+def create_video():
     os.makedirs("videos", exist_ok=True)
 
-    await edge_tts.Communicate(
-        " ".join(STORY),
-        voice="hi-IN-MadhurNeural"
-    ).save("voice.mp3")
+    print("Generating Hindi voice...")
+
+    text = " ".join(STORY)
+    gTTS(text=text, lang="hi").save("voice.mp3")
 
     audio = AudioFileClip("voice.mp3")
     scene_duration = audio.duration / len(STORY)
@@ -65,6 +61,7 @@ async def create_video():
 
     for i in range(len(STORY)):
         image = make_scene(i)
+
         scene = ImageClip(image).with_duration(scene_duration)
         scenes.append(scene)
 
@@ -83,5 +80,7 @@ async def create_video():
 
     print("LAZY ZEROX video created successfully!")
 
+
 if __name__ == "__main__":
-    asyncio.run(create_video())
+    create_video()
+    
