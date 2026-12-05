@@ -33,6 +33,11 @@ jobs:
       - name: Create Animated Story
         run: python bot.py
 
+      - name: Upload Video to YouTube (Private)
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: python upload.py
+
       - name: Save generated video
         uses: actions/upload-artifact@v4
         with:
