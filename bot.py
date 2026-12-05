@@ -1,26 +1,50 @@
-
 import os
+import random
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 from gtts import gTTS
-from PIL import Image, ImageDraw
-from moviepy import (
-    ImageClip,
-    AudioFileClip,
-    concatenate_videoclips
-)
+from moviepy import ImageClip, AudioFileClip, concatenate_videoclips
 
 WIDTH, HEIGHT = 720, 1280
 FPS = 24
 
-STORY = [
-    "एक छोटे से गाँव में मोनू नाम का लड़का रहता था।",
-    "एक दिन उसे जंगल में एक जादुई पेड़ मिला।",
-    "पेड़ ने उसे एक अनोखा रहस्य बताया।",
-    "मोनू ने अपनी समझदारी से पूरे गाँव को बचाया।",
-    "उस दिन सभी ने मोनू की बहादुरी की तारीफ की।"
+STORIES = [
+    {
+        "title": "जादुई पेड़ का रहस्य 🌳 | LAZY ZEROX",
+        "description": "एक छोटे बच्चे और जादुई पेड़ की प्यारी हिंदी कहानी।",
+        "scenes": [
+            "एक छोटे गाँव में मोनू नाम का बच्चा रहता था।",
+            "एक दिन उसे जंगल में एक जादुई पेड़ मिला।",
+            "पेड़ ने मोनू को एक खास बीज दिया।",
+            "मोनू ने बीज गाँव में लगाया और सुंदर बगीचा बनाया।",
+            "सभी गाँव वाले बहुत खुश हुए।"
+        ]
+    },
+    {
+        "title": "चतुर खरगोश की कहानी 🐰 | LAZY ZEROX",
+        "description": "चतुराई और समझदारी सिखाने वाली हिंदी कहानी।",
+        "scenes": [
+            "एक जंगल में एक छोटा खरगोश रहता था।",
+            "एक दिन जंगल में पानी की कमी हो गई।",
+            "खरगोश ने एक पुराना कुआँ खोज लिया।",
+            "उसने सभी जानवरों को वहाँ बुलाया।",
+            "सभी जानवर मिलकर खुशी से रहने लगे।"
+        ]
+    },
+    {
+        "title": "ईमानदार लकड़हारा 🪓 | LAZY ZEROX",
+        "description": "ईमानदारी का महत्व बताने वाली सुंदर हिंदी कहानी।",
+        "scenes": [
+            "एक गाँव में एक गरीब लकड़हारा रहता था।",
+            "एक दिन उसे नदी के पास एक चमकदार वस्तु मिली।",
+            "उसने उसे उसके असली मालिक को लौटा दिया।",
+            "मालिक उसकी ईमानदारी से बहुत खुश हुआ।",
+            "लकड़हारे को सबका सम्मान मिला।"
+        ]
+    }
 ]
 
-def make_scene(index):
+def make_scene(index, story_index):
     colors = [
         (35, 90, 130),
         (40, 110, 85),
@@ -45,42 +69,47 @@ def make_scene(index):
 
     return np.array(img)
 
-
-def create_video():
+def main():
     os.makedirs("videos", exist_ok=True)
 
-    print("Generating Hindi voice...")
+    story_index = random.randrange(len(STORIES))
+    story = STORIES[story_index]
 
-    text = " ".join(STORY)
-    gTTS(text=text, lang="hi").save("voice.mp3")
+    voice_text = " ".join(story["scenes"])
+    gTTS(text=voice_text, lang="hi").save("voice.mp3")
 
     audio = AudioFileClip("voice.mp3")
-    scene_duration = audio.duration / len(STORY)
+    duration = audio.duration / len(story["scenes"])
 
-    scenes = []
+    clips = []
 
-    for i in range(len(STORY)):
-        image = make_scene(i)
+    for i in range(len(story["scenes"])):
+        image = make_scene(i, story_index)
+        clip = ImageClip(image).with_duration(duration)
+        clips.append(clip)
 
-        scene = ImageClip(image).with_duration(scene_duration)
-        scenes.append(scene)
-
-    video = concatenate_videoclips(scenes, method="compose")
+    video = concatenate_videoclips(clips, method="compose")
     video = video.with_audio(audio)
 
+    output = f"videos/story_{story_index}_{random.randint(1000,9999)}.mp4"
+
     video.write_videofile(
-        "videos/lazy_zerox_story.mp4",
+        output,
         fps=FPS,
         codec="libx264",
-        audio_codec="aac"
+        audio_codec="aac",
+        logger=None
     )
 
     video.close()
     audio.close()
 
-    print("LAZY ZEROX video created successfully!")
+    with open("video_metadata.txt", "w", encoding="utf-8") as f:
+        f.write(story["title"] + "\n")
+        f.write(story["description"])
 
+    print("Story created:", story["title"])
 
 if __name__ == "__main__":
-    create_video()
+    main()
     
